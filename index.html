@@ -230,8 +230,8 @@ function tampilSiswa(d){
       (h.sumber==="guru"?" (dicatat guru)":"")+
       (h.diajukan_at?", diajukan jam "+jamWIB(h.diajukan_at)+" WIB":"")+
       (h.keterangan?". Keterangan: "+h.keterangan:".") :
-    "Hadir. Masuk "+jamWIB(h.masuk_at)+" WIB.";
-  pesan("statusHariIni",teks,"info");
+    "✅ ABSEN BERHASIL — Hadir jam "+jamWIB(h.masuk_at)+" WIB.";
+  pesan("statusHariIni",teks,(h&&h.status==="H")?"ok":"info"); var el=$("statusHariIni"); if(h&&h.status==="H"){el.style.fontSize="20px";el.style.fontWeight="800";el.style.textAlign="center";el.style.padding="18px";}else{el.style.fontSize="";el.style.fontWeight="";el.style.textAlign="";el.style.padding="";}
   $("btnMasuk").disabled=!!(h&&(h.masuk_at||h.status!=="H"));
   var sudahCatat=!!h;
   $("btnIzin").disabled=sudahCatat; $("btnSakit").disabled=sudahCatat; $("ketIzin").disabled=sudahCatat;
