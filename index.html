@@ -90,10 +90,8 @@ browser mengakses lokasi. Waktu, koordinat, dan jarak tercatat.</p>
 <div class="card" id="guruLogin"><h2 style="margin-top:0">Login Guru</h2>
 <label>Email</label><input id="emailGuru" type="email" autocomplete="username">
 <label>Kata sandi</label><input id="sandiGuru" type="password" autocomplete="current-password">
-<div class="baris" style="margin-top:16px"><button class="btn" style="flex:1" onclick="loginGuru()">Masuk</button>
-<button class="btn abu" style="flex:1" onclick="daftarGuru()">Daftar (guru pertama)</button></div>
-<div class="pesan" id="pesanGuruLogin"></div>
-<p class="kecil-teks">Guru pertama yang mendaftar otomatis menjadi admin. Guru berikutnya ditambahkan admin di Pengaturan.</p></div>
+<div class="baris" style="margin-top:16px"><button class="btn" style="flex:1" onclick="loginGuru()">Masuk</button></div>
+<div class="pesan" id="pesanGuruLogin"></div></div>
 
 <div id="guruApp" style="display:none">
 <div class="nav">
@@ -147,9 +145,7 @@ Kode Login (mis. XKUL-03). Semua siswa impor dibuatkan PIN 6 angka acak; daftar 
 <button class="btn" onclick="simpanPengaturan()">Simpan</button></div>
 <p class="kecil-teks">Default SMKN 12 Surabaya -7.340599, 112.739244 radius 150 m. Bila siswa di dalam
 sekolah masih tertolak, naikkan radius 200&ndash;250 m atau berdiri di tengah sekolah lalu klik Pakai Lokasi Saya.</p>
-<h3>Tambah guru admin</h3><div class="baris">
-<div><label>Email guru (sudah Daftar dulu)</label><input id="emailGuruBaru" type="email"></div>
-<button class="btn" onclick="tambahGuru()">Jadikan Admin</button></div></div>
+</div>
 </div></section>
 </div></div>
 <script>
@@ -266,19 +262,7 @@ async function loginGuru(){
   if(r.error){ pesan("pesanGuruLogin","Login gagal: "+r.error.message,"err"); return; }
   pesan("pesanGuruLogin","","info"); cekGuru();
 }
-async function daftarGuru(){
-  var email=$("emailGuru").value.trim(), sandi=$("sandiGuru").value;
-  if(!email||sandi.length<8){ pesan("pesanGuruLogin","Isi email dan kata sandi minimal 8 karakter.","err"); return; }
-  var r=await sb.auth.signUp({email:email,password:sandi});
-  if(r.error){ pesan("pesanGuruLogin","Daftar gagal: "+r.error.message,"err"); return; }
-  if(!r.data.session){ pesan("pesanGuruLogin","Pendaftaran diterima. Bila diminta konfirmasi email, klik tautan di email lalu Masuk. (Admin bisa mematikan Confirm email di Supabase Auth.)","info"); return; }
-  cekGuru();
-}
 async function keluarGuru(){ await sb.auth.signOut(); cekGuru(); }
-async function tambahGuru(){
-  var r=await sb.rpc("tambah_guru",{p_email:$("emailGuruBaru").value.trim()});
-  pesan("pesanGuru",(r.data&&r.data.pesan)||"Gagal.",""+(r.data&&r.data.ok?"ok":"err"));
-}
 function isiPilihanKelas(){
   var kelas=[...new Set(dataSiswa.map(function(s){return s.kelas;}).filter(Boolean))].sort();
   ["kelasDash","kelasSiswa","kelasRekap"].forEach(function(id){
