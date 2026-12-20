@@ -96,13 +96,9 @@ dari Settings &rarr; API. Langkah lengkap di README.</p></div>
 <div class="card" id="siswaAbsen" style="display:none">
 <h2 style="margin:0" id="namaSiswa"></h2><p class="kecil-teks" id="infoSiswa" style="margin:4px 0 0"></p>
 <div class="jam"><div class="tgl" data-tanggal>-</div><div class="wkt" data-jam>--:--:--</div><div class="zona">Waktu Indonesia Barat (WIB)</div></div>
-<div class="grid">
 <div class="stat"><span>Jam Masuk Tercatat</span><b id="jamMasuk" style="font-size:26px">--:--</b></div>
-<div class="stat"><span>Jam Pulang Tercatat</span><b id="jamPulang" style="font-size:26px">--:--</b></div>
-</div>
 <div class="pesan info" id="statusHariIni" style="display:block"></div>
-<button class="btn besar" id="btnMasuk" onclick="absen('masuk')">ABSEN MASUK</button>
-<button class="btn besar abu" id="btnPulang" onclick="absen('pulang')">ABSEN PULANG</button>
+<button class="btn besar" id="btnMasuk" onclick="absen()">ABSEN MASUK</button>
 <div class="pesan" id="pesanAbsen"></div>
 <hr style="border:0;border-top:1px solid var(--garis);margin:18px 0">
 <h3 style="margin:0">Tidak masuk hari ini?</h3>
@@ -229,16 +225,14 @@ function tampilSiswa(d){
   $("infoSiswa").textContent=d.siswa.kelas+" · NIS/Kode "+d.siswa.nis+" · radius absen "+d.sekolah.radius_m+" m dari sekolah";
   var h=d.hari_ini;
   $("jamMasuk").textContent=h?jamWIB(h.masuk_at):"--:--";
-  $("jamPulang").textContent=h?jamWIB(h.pulang_at):"--:--";
   var teks = !h ? "Hari ini belum absen masuk." :
     h.status!=="H" ? "Hari ini tercatat "+({S:"Sakit",I:"Izin",A:"Alpa"}[h.status]||h.status)+
       (h.sumber==="guru"?" (dicatat guru)":"")+
       (h.diajukan_at?", diajukan jam "+jamWIB(h.diajukan_at)+" WIB":"")+
       (h.keterangan?". Keterangan: "+h.keterangan:".") :
-    "Hadir. Masuk "+jamWIB(h.masuk_at)+" WIB"+(h.pulang_at?", pulang "+jamWIB(h.pulang_at)+" WIB.":", belum absen pulang.");
+    "Hadir. Masuk "+jamWIB(h.masuk_at)+" WIB.";
   pesan("statusHariIni",teks,"info");
   $("btnMasuk").disabled=!!(h&&(h.masuk_at||h.status!=="H"));
-  $("btnPulang").disabled=!(h&&h.masuk_at&&!h.pulang_at);
   var sudahCatat=!!h;
   $("btnIzin").disabled=sudahCatat; $("btnSakit").disabled=sudahCatat; $("ketIzin").disabled=sudahCatat;
   if(h&&h.keterangan) $("ketIzin").value=h.keterangan;
@@ -295,13 +289,13 @@ function posisiGPS(){
       {enableHighAccuracy:true,timeout:20000,maximumAge:0});
   });
 }
-async function absen(jenis){
-  var btn=jenis==="masuk"?$("btnMasuk"):$("btnPulang"); btn.disabled=true;
+async function absen(){
+  var btn=$("btnMasuk"); btn.disabled=true;
   pesan("pesanAbsen","Mengambil lokasi GPS...","info");
   try{
     var c=await posisiGPS();
     pesan("pesanAbsen","Lokasi terbaca (akurasi ±"+Math.round(c.accuracy)+" m), mengirim...","info");
-    var r=await sb.rpc("siswa_absen",{p_token:siswaToken,p_jenis:jenis,p_lat:c.latitude,p_lng:c.longitude,p_akurasi_m:c.accuracy});
+    var r=await sb.rpc("siswa_absen",{p_token:siswaToken,p_jenis:'masuk',p_lat:c.latitude,p_lng:c.longitude,p_akurasi_m:c.accuracy});
     if(r.error||!r.data||!r.data.ok){ pesan("pesanAbsen",(r.data&&r.data.pesan)||"Absen gagal, coba lagi.","err"); btn.disabled=false; return; }
     pesan("pesanAbsen",r.data.pesan+" Jarak dari sekolah "+r.data.jarak_m+" m. Jam "+jamWIB(new Date().toISOString())+" WIB.","ok");
     await pulihkanSiswa();
@@ -607,11 +601,11 @@ async function muatDashboard(){
       grafikBatang(hit,siswa.length)+"</div>"+
     '<div class="grafik"><h3>Kehadiran 7 Hari Terakhir</h3><p class="sub">Jumlah siswa hadir per hari'+
       (kelas?" &middot; Kelas "+esc(kelas):" &middot; Semua kelas")+"</p>"+grafik7Hari(hari7)+"</div>";
-  $("tabelDash").innerHTML="<tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Jarak</th><th>Keterangan</th><th>Ubah</th></tr>"+
+  $("tabelDash").innerHTML="<tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Masuk</th><th>Jarak</th><th>Keterangan</th><th>Ubah</th></tr>"+
     siswa.map(function(s){ var a=peta[s.id], st=a?a.status:"B";
       return "<tr><td>"+esc(s.nama)+'<br><span class="kecil-teks">'+esc(s.nis)+"</span></td><td>"+esc(s.kelas)+
       '</td><td><span class="badge '+st+'">'+({H:"Hadir",S:"Sakit",I:"Izin",A:"Alpa",B:"Belum"}[st])+"</span></td><td>"+
-      (a?jamWIB(a.masuk_at):"-")+"</td><td>"+(a?jamWIB(a.pulang_at):"-")+"</td><td>"+
+      (a?jamWIB(a.masuk_at):"-")+"</td><td>"+
       (a&&a.masuk_jarak_m!=null?a.masuk_jarak_m+" m":"-")+"</td><td>"+
       (a&&a.keterangan?esc(a.keterangan)+(a.diajukan_at?'<br><span class="kecil-teks">diajukan '+jamWIB(a.diajukan_at)+" WIB</span>":""):"-")+"</td><td>"+
       ["H","S","I","A"].map(function(x){return '<button class="btn abu kecil" onclick="ubahStatus(\''+s.id+"','"+x+"')\">"+x+"</button>";}).join(" ")+"</td></tr>";
@@ -647,7 +641,7 @@ async function muatRekap(){
     .map(function(a){ var s=petaSiswa[a.siswa_id];
       return {Tanggal:a.tanggal,Nama:s.nama,"NIS/Kode":s.nis,Kelas:s.kelas,
         Status:{H:"Hadir",S:"Sakit",I:"Izin",A:"Alpa"}[a.status]||a.status,
-        Masuk:a.masuk_at?jamWIB(a.masuk_at):"",Pulang:a.pulang_at?jamWIB(a.pulang_at):"",
+        Masuk:a.masuk_at?jamWIB(a.masuk_at):"",
         "Jam Pengajuan":a.diajukan_at?jamWIB(a.diajukan_at):"",Keterangan:a.keterangan||"",
         Sumber:a.sumber==="guru"?"Guru":"Siswa"}; });
   $("tabelRekap").innerHTML="<tr>"+Object.keys(rekapRows[0]||{Nama:1}).map(function(k){return "<th>"+esc(k)+"</th>";}).join("")+"</tr>"+
