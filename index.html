@@ -53,6 +53,8 @@ input[type=checkbox].cek-siswa,input[type=checkbox]#pilihSemuaSiswa{width:20px;h
 .login-card .logo-login{display:block;width:104px;height:auto;max-height:140px;object-fit:contain;margin:0 auto 20px}
 .login-card h2{font-size:31px;line-height:1.15;margin:0 0 8px;letter-spacing:-.4px}
 .login-card .sub{color:var(--muted);font-size:16.5px;font-weight:600;margin:0 0 8px}
+.login-card .guru-login{color:var(--hijau);font-size:15.5px;font-weight:700;margin:0}
+.login-card .footer-login{color:var(--muted);font-size:13px;font-weight:600;text-align:center;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--garis)}
 .login-card label{font-size:15px;margin:18px 0 7px}
 .login-card input{padding:15px 16px;border-radius:14px;background:#f7f9f8}
 .login-card input:focus{outline:2px solid var(--hijau);outline-offset:1px;background:#fff}
@@ -79,12 +81,14 @@ dari Settings &rarr; API. Langkah lengkap di README.</p></div>
 <img class="logo-login" id="logoLogin" alt="Logo SMK Negeri 12 Surabaya">
 <h2>Selamat datang kembali</h2>
 <p class="sub">Masuk ke Absen Informatika SMKN 12 Surabaya</p>
+<p class="guru-login">Guru: Budi Santosa, ST</p>
 <label>Username</label><input id="nis" autocomplete="username" placeholder="NIS / Kode Login / Email guru" oninput="sesuaikanLogin()">
 <label id="labelKredensial">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="PIN 6 angka dari guru">
 <button class="btn blok" id="btnLoginSiswa" onclick="loginSatu()">Masuk</button>
 <div class="pesan" id="pesanSiswaLogin"></div>
 <div class="jam"><div class="tgl" data-tanggal>-</div><div class="wkt" data-jam>--:--:--</div><div class="zona">Waktu Indonesia Barat (WIB)</div></div>
-<p class="kecil-teks" id="petunjukLogin" style="text-align:center;margin-bottom:0">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p></div>
+<p class="kecil-teks" id="petunjukLogin" style="text-align:center;margin-bottom:0">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p>
+<p class="footer-login">Aplikasi ini dibuat oleh @budhisant &copy; 2026</p></div>
 </div>
 
 <div class="card" id="siswaAbsen" style="display:none">
