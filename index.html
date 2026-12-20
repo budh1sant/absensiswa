@@ -79,12 +79,12 @@ dari Settings &rarr; API. Langkah lengkap di README.</p></div>
 <img class="logo-login" id="logoLogin" alt="Logo SMK Negeri 12 Surabaya">
 <h2>Selamat datang kembali</h2>
 <p class="sub">Masuk ke Absen Informatika SMKN 12 Surabaya</p>
-<label>Username</label><input id="nis" autocomplete="username" placeholder="NIS / Kode Login dari guru">
-<label>PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN 6 angka dari guru">
-<button class="btn blok" id="btnLoginSiswa" onclick="loginSiswa()">Masuk</button>
+<label>Username</label><input id="nis" autocomplete="username" placeholder="NIS / Kode Login / Email guru" oninput="sesuaikanLogin()">
+<label id="labelKredensial">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="PIN 6 angka dari guru">
+<button class="btn blok" id="btnLoginSiswa" onclick="loginSatu()">Masuk</button>
 <div class="pesan" id="pesanSiswaLogin"></div>
 <div class="jam"><div class="tgl" data-tanggal>-</div><div class="wkt" data-jam>--:--:--</div><div class="zona">Waktu Indonesia Barat (WIB)</div></div>
-<p class="kecil-teks" style="text-align:center;margin-bottom:0">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p></div>
+<p class="kecil-teks" id="petunjukLogin" style="text-align:center;margin-bottom:0">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p></div>
 </div>
 
 <div class="card" id="siswaAbsen" style="display:none">
@@ -221,6 +221,35 @@ function tampilSiswa(d){
   $("btnMasuk").disabled=!!(h&&(h.masuk_at||h.status!=="H"));
   $("btnPulang").disabled=!(h&&h.masuk_at&&!h.pulang_at);
 }
+var modeLoginTerakhir="siswa";
+function modeLogin(){ return $("nis").value.trim().indexOf("@")>=0?"guru":"siswa"; }
+function sesuaikanLogin(){
+  var mode=modeLogin(), kred=$("pin");
+  if(mode!==modeLoginTerakhir){ kred.value=""; modeLoginTerakhir=mode; }
+  if(mode==="guru"){
+    $("labelKredensial").textContent="Kata sandi";
+    kred.removeAttribute("inputmode"); kred.removeAttribute("maxlength");
+    kred.placeholder="Kata sandi guru";
+    $("petunjukLogin").textContent="Email terdeteksi: masuk sebagai guru/admin.";
+  }else{
+    $("labelKredensial").textContent="PIN";
+    kred.setAttribute("inputmode","numeric"); kred.setAttribute("maxlength","6");
+    kred.placeholder="PIN 6 angka dari guru";
+    $("petunjukLogin").textContent="Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.";
+  }
+}
+async function loginSatu(){
+  sesuaikanLogin();
+  if(modeLogin()==="siswa"){ await loginSiswa(); return; }
+  var email=$("nis").value.trim(), sandi=$("pin").value;
+  if(!sandi){ pesan("pesanSiswaLogin","Isi email guru dan kata sandi.","err"); return; }
+  $("btnLoginSiswa").disabled=true; pesan("pesanSiswaLogin","Memeriksa...","info");
+  var r=await sb.auth.signInWithPassword({email:email,password:sandi});
+  $("btnLoginSiswa").disabled=false;
+  if(r.error){ pesan("pesanSiswaLogin","Login guru gagal: "+r.error.message,"err"); return; }
+  $("pin").value=""; pesan("pesanSiswaLogin","","info");
+  pilihTab("guru"); await cekGuru();
+}
 async function loginSiswa(){
   var nis=$("nis").value.trim(), pin=$("pin").value.trim();
   if(!nis||!/^[0-9]{6}$/.test(pin)){ pesan("pesanSiswaLogin","Isi username dan PIN 6 angka.","err"); return; }
@@ -228,7 +257,7 @@ async function loginSiswa(){
   var r=await sb.rpc("siswa_login",{p_nis:nis,p_pin:pin}); $("btnLoginSiswa").disabled=false;
   if(r.error||!r.data||!r.data.ok){ pesan("pesanSiswaLogin",(r.data&&r.data.pesan)||"Login gagal, coba lagi.","err"); return; }
   siswaToken=r.data.token; sessionStorage.setItem("absen_token",siswaToken); $("pin").value="";
-  pesan("pesanSiswaLogin","","info"); tampilSiswa(r.data);
+  pesan("pesanSiswaLogin","","info"); pilihTab("siswa"); tampilSiswa(r.data);
 }
 async function pulihkanSiswa(){
   if(!siswaToken) return;
@@ -280,8 +309,12 @@ async function cekGuru(){
   var s=await sb.auth.getSession();
   if(!s.data.session){ $("guruLogin").style.display="block"; $("guruApp").style.display="none"; return; }
   var r=await sb.rpc("klaim_admin_pertama",{p_nama:""});
-  if(!r.data||!r.data.ok){ pesan("pesanGuruLogin",(r.data&&r.data.pesan)||"Akun ini bukan guru admin.","err");
-    await sb.auth.signOut(); return; }
+  if(!r.data||!r.data.ok){ var msg=(r.data&&r.data.pesan)||"Akun ini bukan guru admin.";
+    pesan("pesanGuruLogin",msg,"err"); pesan("pesanSiswaLogin",msg,"err");
+    await sb.auth.signOut(); $("guruApp").style.display="none"; $("guruLogin").style.display="block";
+    if(new URLSearchParams(location.search).get("guru")!=="1") pilihTab("siswa");
+    return; }
+  pilihTab("guru");
   $("guruLogin").style.display="none"; $("guruApp").style.display="block";
   $("tglDash").value=hariIniWIB(); $("rekapDari").value=hariIniWIB(); $("rekapSampai").value=hariIniWIB();
   await muatSiswa(); await muatDashboard();
@@ -291,7 +324,7 @@ async function loginGuru(){
   if(r.error){ pesan("pesanGuruLogin","Login gagal: "+r.error.message,"err"); return; }
   pesan("pesanGuruLogin","","info"); cekGuru();
 }
-async function keluarGuru(){ await sb.auth.signOut(); cekGuru(); }
+async function keluarGuru(){ await sb.auth.signOut(); $("guruApp").style.display="none"; $("guruLogin").style.display="block"; $("pin").value=""; pilihTab("siswa"); sesuaikanLogin(); }
 function isiPilihanKelas(){
   var kelas=[...new Set(dataSiswa.map(function(s){return s.kelas;}).filter(Boolean))].sort();
   ["kelasDash","kelasSiswa","kelasRekap"].forEach(function(id){
@@ -601,6 +634,11 @@ else{
   $("app").style.display="block";
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   if(new URLSearchParams(location.search).get("guru")==="1"){ pilihTab("guru"); }
+  sesuaikanLogin();
+  $("nis").addEventListener("keydown",function(e){ if(e.key==="Enter") $("pin").focus(); });
+  $("pin").addEventListener("keydown",function(e){ if(e.key==="Enter") loginSatu(); });
+  $("emailGuru").addEventListener("keydown",function(e){ if(e.key==="Enter") $("sandiGuru").focus(); });
+  $("sandiGuru").addEventListener("keydown",function(e){ if(e.key==="Enter") loginGuru(); });
   pulihkanSiswa(); cekGuru();
 }
 </script></body></html>
