@@ -48,6 +48,19 @@ th{color:var(--muted);font-size:12.5px;text-transform:uppercase}.geser{overflow-
 .aksi-massal span{font-weight:700;margin-right:auto}
 input[type=checkbox].cek-siswa,input[type=checkbox]#pilihSemuaSiswa{width:20px;height:20px;accent-color:var(--hijau);vertical-align:middle;cursor:pointer}
 .pilih-semua{display:flex;gap:6px;align-items:center;margin:0;cursor:pointer;white-space:nowrap}
+.login-wrap{max-width:440px;margin:28px auto 10px}
+.login-card{background:#fff;border:1px solid var(--garis);border-radius:24px;padding:34px 32px 28px;box-shadow:0 14px 38px rgba(11,60,44,.14)}
+.login-card .logo-login{display:block;width:104px;height:auto;max-height:140px;object-fit:contain;margin:0 auto 20px}
+.login-card h2{font-size:31px;line-height:1.15;margin:0 0 8px;letter-spacing:-.4px}
+.login-card .sub{color:var(--muted);font-size:16.5px;font-weight:600;margin:0 0 8px}
+.login-card label{font-size:15px;margin:18px 0 7px}
+.login-card input{padding:15px 16px;border-radius:14px;background:#f7f9f8}
+.login-card input:focus{outline:2px solid var(--hijau);outline-offset:1px;background:#fff}
+.login-card .btn.blok{padding:15px;font-size:17px;border-radius:14px;margin-top:24px}
+.login-card .jam{margin:20px 0 2px;padding:12px}
+.login-card .jam .wkt{font-size:36px}
+.tautan-kecil{display:block;text-align:center;margin:16px auto 4px;background:none;border:0;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline}
+@media(max-width:520px){.login-wrap{margin-top:14px}.login-card{padding:28px 22px 24px;border-radius:20px}.login-card h2{font-size:27px}}
 </style></head><body>
 <header><img id="logo" alt="Logo SMK Negeri 12 Surabaya"><div>
 <h1>ABSEN INFORMATIKA SISWA SMKN 12 SURABAYA</h1>
@@ -60,17 +73,19 @@ input[type=checkbox].cek-siswa,input[type=checkbox]#pilihSemuaSiswa{width:20px;h
 dari Settings &rarr; API. Langkah lengkap di README.</p></div>
 
 <div id="app" style="display:none">
-<div class="tabs"><button id="tabSiswa" class="aktif" onclick="pilihTab('siswa')">Siswa Absen</button>
-<button id="tabGuru" onclick="pilihTab('guru')">Guru</button></div>
 
 <section id="panelSiswa">
-<div class="card" id="siswaLogin"><h2 style="margin-top:0">Login Siswa</h2>
-<div class="jam"><div class="tgl" data-tanggal>-</div><div class="wkt" data-jam>--:--:--</div><div class="zona">Waktu Indonesia Barat (WIB)</div></div>
-<label>Username (NIS / Kode Login)</label><input id="nis" autocomplete="username" placeholder="Username dari guru, contoh: 98118541 atau XKUL-03">
-<label>PIN 6 angka dari guru</label><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="******">
+<div class="login-wrap"><div class="login-card" id="siswaLogin">
+<img class="logo-login" id="logoLogin" alt="Logo SMK Negeri 12 Surabaya">
+<h2>Selamat datang kembali</h2>
+<p class="sub">Masuk ke Absen Informatika SMKN 12 Surabaya</p>
+<label>Username</label><input id="nis" autocomplete="username" placeholder="NIS / Kode Login dari guru">
+<label>PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN 6 angka dari guru">
 <button class="btn blok" id="btnLoginSiswa" onclick="loginSiswa()">Masuk</button>
 <div class="pesan" id="pesanSiswaLogin"></div>
-<p class="kecil-teks">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p></div>
+<div class="jam"><div class="tgl" data-tanggal>-</div><div class="wkt" data-jam>--:--:--</div><div class="zona">Waktu Indonesia Barat (WIB)</div></div>
+<p class="kecil-teks" style="text-align:center;margin-bottom:0">Belum punya PIN? Minta ke guru. Jangan bagikan PIN ke teman.</p></div>
+</div>
 
 <div class="card" id="siswaAbsen" style="display:none">
 <h2 style="margin:0" id="namaSiswa"></h2><p class="kecil-teks" id="infoSiswa" style="margin:4px 0 0"></p>
@@ -100,7 +115,7 @@ browser mengakses lokasi. Waktu, koordinat, dan jarak tercatat.</p>
 <label>Email</label><input id="emailGuru" type="email" autocomplete="username">
 <label>Kata sandi</label><input id="sandiGuru" type="password" autocomplete="current-password">
 <div class="baris" style="margin-top:16px"><button class="btn" style="flex:1" onclick="loginGuru()">Masuk</button></div>
-<div class="pesan" id="pesanGuruLogin"></div></div>
+<div class="pesan" id="pesanGuruLogin"></div><button class="tautan-kecil" onclick="location.href=location.pathname">&larr; Kembali ke Login Siswa</button></div>
 
 <div id="guruApp" style="display:none">
 <div class="nav">
@@ -189,7 +204,6 @@ function jarakM(lat1,lng1,lat2,lng2){ var R=6371000, p=Math.PI/180;
   var a=Math.pow(Math.sin((lat2-lat1)*p/2),2)+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.pow(Math.sin((lng2-lng1)*p/2),2);
   return 2*R*Math.asin(Math.sqrt(a)); }
 function pilihTab(t){
-  $("tabSiswa").classList.toggle("aktif",t==="siswa"); $("tabGuru").classList.toggle("aktif",t==="guru");
   $("panelSiswa").style.display=t==="siswa"?"block":"none"; $("panelGuru").style.display=t==="guru"?"block":"none";
 }
 /* ---------- SISWA ---------- */
@@ -581,11 +595,12 @@ async function simpanPengaturan(){
   pesan("pesanGuru",r.error?"Gagal simpan: "+r.error.message:"Pengaturan lokasi/radius tersimpan.",r.error?"err":"ok");
 }
 /* ---------- MULAI ---------- */
-$("logo").src=LOGO;
+$("logo").src=LOGO; var ll=$("logoLogin"); if(ll) ll.src=LOGO;
 if(SUPABASE_URL.indexOf("GANTI_")===0||SUPABASE_ANON_KEY.indexOf("GANTI_")===0){ $("setup").style.display="block"; }
 else{
   $("app").style.display="block";
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  if(new URLSearchParams(location.search).get("guru")==="1"){ pilihTab("guru"); }
   pulihkanSiswa(); cekGuru();
 }
 </script></body></html>
