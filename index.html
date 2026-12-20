@@ -39,6 +39,11 @@ th{color:var(--muted);font-size:12.5px;text-transform:uppercase}.geser{overflow-
 .nav button{padding:9px 14px;border:1px solid var(--garis);background:#fff;border-radius:99px;font-weight:600;cursor:pointer}
 .nav button.aktif{background:var(--hijau);color:#fff}
 .kecil-teks{font-size:13px;color:var(--muted)}code{background:#eef1ef;padding:1px 6px;border-radius:6px}
+.grafik-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin-top:14px}
+.grafik{background:#f4f8f6;border:1px solid var(--garis);border-radius:14px;padding:14px;min-width:0}
+.grafik h3{margin:0 0 4px;font-size:16px}.grafik .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.grafik svg{width:100%;height:auto;display:block}
+@media(max-width:700px){.grafik-grid{grid-template-columns:1fr}}
 </style></head><body>
 <header><img id="logo" alt="Logo SMK Negeri 12 Surabaya"><div>
 <h1>ABSEN INFORMATIKA SISWA SMKN 12 SURABAYA</h1>
@@ -107,6 +112,7 @@ browser mengakses lokasi. Waktu, koordinat, dan jarak tercatat.</p>
 <div><label>Kelas</label><select id="kelasDash"><option value="">Semua kelas</option></select></div>
 <button class="btn" onclick="muatDashboard()">Tampilkan</button></div>
 <div class="grid" id="statDash" style="margin-top:14px"></div>
+<div class="grafik-grid" id="grafikDash"></div>
 <p class="kecil-teks">Klik tombol status untuk mengubah manual: H/S/I/A per siswa pada tanggal ini.</p>
 <div class="geser"><table id="tabelDash"></table></div></div>
 
@@ -388,15 +394,59 @@ async function ambilAbsensi(dari,sampai){
   if(r.error){ pesan("pesanGuru","Gagal memuat absensi: "+r.error.message,"err"); return []; }
   return r.data||[];
 }
+
+function tambahHari(tgl,n){ var d=new Date(tgl+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n);
+  return d.toISOString().slice(0,10); }
+function labelTgl(tgl){ return new Intl.DateTimeFormat("id-ID",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"})
+  .format(new Date(tgl+"T12:00:00Z")); }
+function grafikBatang(hit,total){
+  var data=[["Hadir",hit.H,"#0b6e4f"],["Sakit",hit.S,"#e67e22"],["Izin",hit.I,"#175cd3"],
+            ["Alpa",hit.A,"#d92d20"],["Belum",hit.B,"#98a2b3"]];
+  var maks=Math.max(1,total), W=320,H=190,atas=24,bawah=34,kiri=8,lebar=(W-kiri*2)/data.length;
+  var isi=data.map(function(d,i){ var h=(H-atas-bawah)*d[1]/maks, x=kiri+i*lebar+lebar*0.18, w=lebar*0.64, y=H-bawah-h;
+    return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+Math.max(h,d[1]?2:0)+'" rx="5" fill="'+d[2]+'"/>'+
+      '<text x="'+(x+w/2)+'" y="'+(y-6)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#17211c">'+d[1]+'</text>'+
+      '<text x="'+(x+w/2)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="#5b6b62">'+d[0]+'</text>'; }).join("");
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik batang status kehadiran">'+
+    '<line x1="'+kiri+'" y1="'+(H-bawah)+'" x2="'+(W-kiri)+'" y2="'+(H-bawah)+'" stroke="#d8e2dc"/>'+isi+'</svg>';
+}
+function grafik7Hari(hari){
+  var maks=Math.max(1,Math.max.apply(null,hari.map(function(h){return h.hadir;})));
+  var W=460,H=190,atas=26,bawah=42,kiri=26,kanan=14,plotW=W-kiri-kanan,plotH=H-atas-bawah;
+  var titik=hari.map(function(h,i){ return [kiri+plotW*i/(hari.length-1), atas+plotH*(1-h.hadir/maks)]; });
+  var garis=titik.map(function(t){return t[0].toFixed(1)+","+t[1].toFixed(1);}).join(" ");
+  var isi=hari.map(function(h,i){ var t=titik[i], bw=plotW/hari.length*0.52, bh=plotH*h.hadir/maks;
+    var lbl=labelTgl(h.tanggal).split(", ");
+    return '<rect x="'+(t[0]-bw/2)+'" y="'+(H-bawah-bh)+'" width="'+bw+'" height="'+Math.max(bh,h.hadir?2:0)+'" rx="5" fill="#bfe3d4"/>'+
+      '<circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.5" fill="#0b6e4f" stroke="#fff" stroke-width="2"/>'+
+      '<text x="'+t[0]+'" y="'+(t[1]-10)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#17211c">'+h.hadir+'</text>'+
+      '<text x="'+t[0]+'" y="'+(H-24)+'" text-anchor="middle" font-size="11.5" fill="#5b6b62">'+esc(lbl[0]||"")+'</text>'+
+      '<text x="'+t[0]+'" y="'+(H-9)+'" text-anchor="middle" font-size="11.5" fill="#5b6b62">'+esc(lbl[1]||"")+'</text>'; }).join("");
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik kehadiran tujuh hari terakhir">'+
+    '<line x1="'+kiri+'" y1="'+(H-bawah)+'" x2="'+(W-kanan)+'" y2="'+(H-bawah)+'" stroke="#d8e2dc"/>'+isi+
+    '<polyline points="'+garis+'" fill="none" stroke="#0b6e4f" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+}
 async function muatDashboard(){
   if(!dataSiswa.length) await muatSiswa();
   var tgl=$("tglDash").value||hariIniWIB(), kelas=$("kelasDash").value;
-  var abs=await ambilAbsensi(tgl,tgl), peta={}; abs.forEach(function(a){ peta[a.siswa_id]=a; });
+  var abs7=await ambilAbsensi(tambahHari(tgl,-6),tgl);
+  var abs=abs7.filter(function(a){ return a.tanggal===tgl; }), peta={};
+  abs.forEach(function(a){ peta[a.siswa_id]=a; });
   var siswa=dataSiswa.filter(function(s){ return !kelas||s.kelas===kelas; });
   var hit={H:0,S:0,I:0,A:0,B:0};
   siswa.forEach(function(s){ hit[peta[s.id]?peta[s.id].status:"B"]++; });
   $("statDash").innerHTML=[["Hadir",hit.H],["Sakit",hit.S],["Izin",hit.I],["Alpa",hit.A],["Belum",hit.B],["Total",siswa.length]]
     .map(function(x){return '<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+"</span></div>";}).join("");
+  var idSiswa={}; siswa.forEach(function(s){ idSiswa[s.id]=1; });
+  var hari7=[]; for(var i=6;i>=0;i--){ var t7=tambahHari(tgl,-i);
+    hari7.push({tanggal:t7,hadir:abs7.filter(function(a){
+      return a.tanggal===t7&&a.status==="H"&&idSiswa[a.siswa_id]; }).length}); }
+  $("grafikDash").innerHTML=
+    '<div class="grafik"><h3>Status Kehadiran</h3><p class="sub">'+esc(labelTgl(tgl))+
+      (kelas?" &middot; Kelas "+esc(kelas):" &middot; Semua kelas")+" &middot; "+siswa.length+" siswa</p>"+
+      grafikBatang(hit,siswa.length)+"</div>"+
+    '<div class="grafik"><h3>Kehadiran 7 Hari Terakhir</h3><p class="sub">Jumlah siswa hadir per hari'+
+      (kelas?" &middot; Kelas "+esc(kelas):" &middot; Semua kelas")+"</p>"+grafik7Hari(hari7)+"</div>";
   $("tabelDash").innerHTML="<tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Jarak</th><th>Ubah</th></tr>"+
     siswa.map(function(s){ var a=peta[s.id], st=a?a.status:"B";
       return "<tr><td>"+esc(s.nama)+'<br><span class="kecil-teks">'+esc(s.nis)+"</span></td><td>"+esc(s.kelas)+
