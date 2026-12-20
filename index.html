@@ -639,7 +639,7 @@ function studentForm(s){
   $("mSave").onclick = function(){
     var name=$("fName").value.trim(), kelas=$("fKelas").value.trim();
     if(!name || !kelas){ toast("Nama dan kelas wajib diisi."); return; }
-    var data = {name:name, nis:$("fNis").value.trim(), kelas:kelas, jk:$("fJk").value};
+    var data = {name:name, nis:normalizeNis($("fNis").value), kelas:kelas, jk:$("fJk").value};
     if(s.id){ Object.assign(s, data); toast("Data siswa diperbarui."); }
     else{ data.id=uid(); state.students.push(data); toast("Siswa ditambahkan."); }
     save(); closeModal(); refreshAll();
@@ -670,6 +670,11 @@ function download(name, content, type){
 
 /* ---------- Impor siswa ---------- */
 var importRows = [];
+function normalizeNis(v){
+  // NIS 0 / kosong / "-" artinya belum ada NIS, bukan nomor yang bisa duplikat.
+  var nis = String(v==null?"":v).trim();
+  return (!nis || nis==="-" || nis==="\u2013" || /^0+(\.0+)?$/.test(nis)) ? "" : nis;
+}
 function rowsToStudents(rows){
   // rows: array of array. Deteksi baris judul.
   if(!rows.length) return [];
@@ -688,7 +693,7 @@ function rowsToStudents(rows){
     var row=rows[r], get=function(i){ return i>-1&&row[i]!=null?String(row[i]).trim():""; };
     var name=get(idx.name); if(!name) continue;
     var jkRaw=get(idx.jk).toUpperCase();
-    out.push({ name:name, nis:get(idx.nis), kelas:get(idx.kelas),
+    out.push({ name:name, nis:normalizeNis(get(idx.nis)), kelas:get(idx.kelas),
       jk: jkRaw.indexOf("L")===0?"L":(jkRaw.indexOf("P")===0?"P":"") });
   }
   return out;
@@ -713,12 +718,14 @@ function showImportPreview(){
   var box=$("impPreview"); if(!box) return;
   if(!importRows.length){ box.innerHTML=""; $("impGo").disabled=true; return; }
   var noClass = importRows.filter(function(s){return !s.kelas;}).length;
+  var noNis = importRows.filter(function(s){return !normalizeNis(s.nis);}).length;
   box.innerHTML = '<p class="hint"><b>'+importRows.length+" siswa</b> siap diimpor"+
+    (noNis?" · "+noNis+" tanpa NIS (0/kosong/- tetap diimpor)":"")+
     (noClass?' · <span style="color:var(--danger)">'+noClass+" tanpa kelas (tetap diimpor, lengkapi nanti)</span>":"")+
-    ". Duplikat (NIS sama, atau nama+kelas sama) dilewati.</p>"+
+    ". Duplikat hanya bila NIS valid sama, atau nama+kelas sama persis.</p>"+
     '<div class="tbl-wrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>Nama</th><th>NIS</th><th>Kelas</th><th>L/P</th></tr></thead><tbody>'+
     importRows.slice(0,50).map(function(s){
-      return "<tr><td>"+esc(s.name)+"</td><td>"+esc(s.nis)+"</td><td>"+esc(s.kelas)+"</td><td>"+esc(s.jk)+"</td></tr>";
+      return "<tr><td>"+esc(s.name)+"</td><td>"+esc(normalizeNis(s.nis)||"-")+"</td><td>"+esc(s.kelas)+"</td><td>"+esc(s.jk)+"</td></tr>";
     }).join("")+"</tbody></table></div>"+
     (importRows.length>50?'<p class="hint">…dan '+(importRows.length-50)+" lainnya.</p>":"");
   $("impGo").disabled=false;
@@ -760,11 +767,13 @@ $("openImport").addEventListener("click", function(){
   $("impGo").onclick=function(){
     var seen={};
     state.students.forEach(function(s){
+      s.nis = normalizeNis(s.nis);
       if(s.nis) seen["nis:"+s.nis.toLowerCase()]=1;
       seen["nk:"+s.name.toLowerCase()+"|"+(s.kelas||"").toLowerCase()]=1;
     });
     var added=0, skipped=0;
     importRows.forEach(function(s){
+      s.nis = normalizeNis(s.nis);
       var k1=s.nis?"nis:"+s.nis.toLowerCase():null;
       var k2="nk:"+s.name.toLowerCase()+"|"+(s.kelas||"").toLowerCase();
       if((k1&&seen[k1])||seen[k2]){ skipped++; return; }
